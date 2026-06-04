@@ -5,30 +5,105 @@
 // Figma document, builds a RawSnapshot mirroring the REST shape, and posts
 // it to the UI for upload.
 
-interface PluginMessage {
-  type: 'export';
-  url: string;
-  secret: string;
-}
+import { parseSpec, validateSpec, buildLiveIndex } from './import-validate.js';
+import { buildView } from './import-build.js';
+import type { ValidationReport } from './import-spec.js';
+
+type PluginMessage =
+  | { type: 'export'; url: string; secret: string }
+  | { type: 'validate-import'; json: string }
+  | { type: 'apply-import'; json: string }
+  | { type: 'convert-apply'; viewSpec: unknown }
+  | { type: 'save-settings'; url?: string; secret?: string; request?: string };
 
 interface UIMessage {
-  type: 'progress' | 'snapshot' | 'error';
+  type: 'progress' | 'snapshot' | 'error' | 'validation' | 'import-done';
   message?: string;
   snapshot?: unknown;
   url?: string;
   secret?: string;
+  report?: ValidationReport;
+  pageName?: string;
 }
 
 const VARIANT_PROP_SEPARATOR = '#';
 
-figma.showUI(__html__, { width: 360, height: 360 });
+figma.showUI(__html__, { width: 420, height: 640 });
+
+// Send view-spec doc + previously-saved settings to the UI on startup.
+(async () => {
+  const [url, secret, request] = await Promise.all([
+    figma.clientStorage.getAsync('fmc.url'),
+    figma.clientStorage.getAsync('fmc.secret'),
+    figma.clientStorage.getAsync('fmc.request'),
+  ]);
+  figma.ui.postMessage({
+    type: 'init',
+    settings: {
+      url: typeof url === 'string' ? url : '',
+      secret: typeof secret === 'string' ? secret : '',
+      request: typeof request === 'string' ? request : '',
+    },
+  });
+})();
 
 figma.ui.onmessage = async (msg: PluginMessage) => {
-  if (msg.type !== 'export') return;
   try {
-    post({ type: 'progress', message: 'Loading variables…' });
-    const snapshot = await buildSnapshot();
-    post({ type: 'snapshot', snapshot, url: msg.url, secret: msg.secret });
+    if (msg.type === 'save-settings') {
+      if (msg.url !== undefined) await figma.clientStorage.setAsync('fmc.url', msg.url);
+      if (msg.secret !== undefined) await figma.clientStorage.setAsync('fmc.secret', msg.secret);
+      if (msg.request !== undefined) await figma.clientStorage.setAsync('fmc.request', msg.request);
+      return;
+    }
+    if (msg.type === 'export') {
+      post({ type: 'progress', message: 'Loading variables…' });
+      const snapshot = await buildSnapshot();
+      post({ type: 'snapshot', snapshot, url: msg.url, secret: msg.secret });
+      return;
+    }
+    if (msg.type === 'validate-import') {
+      const parsed = parseSpec(msg.json);
+      if (!parsed.ok) {
+        post({ type: 'error', message: parsed.error });
+        return;
+      }
+      post({ type: 'progress', message: 'Indexing tokens & components…' });
+      const index = await buildLiveIndex();
+      const report = validateSpec(parsed.spec, index);
+      post({ type: 'validation', report });
+      return;
+    }
+    if (msg.type === 'convert-apply') {
+      // Validate against the live file (catch LLM hallucinations), then apply.
+      const spec = msg.viewSpec as Parameters<typeof buildView>[0];
+      if (!spec || typeof spec !== 'object') {
+        post({ type: 'error', message: 'Backend returned no spec.' });
+        return;
+      }
+      post({ type: 'progress', message: 'Indexing tokens & components…' });
+      const index = await buildLiveIndex();
+      const report = validateSpec(spec, index);
+      post({ type: 'validation', report });
+      if (!report.ok) return; // user sees errors; stop here
+      post({ type: 'progress', message: 'Building nodes…' });
+      const result = await buildView(spec, index);
+      post({ type: 'import-done', pageName: result.pageName });
+      figma.notify(`Added "${result.pageName}" to Figma`);
+      return;
+    }
+    if (msg.type === 'apply-import') {
+      const parsed = parseSpec(msg.json);
+      if (!parsed.ok) {
+        post({ type: 'error', message: parsed.error });
+        return;
+      }
+      post({ type: 'progress', message: 'Building nodes…' });
+      const index = await buildLiveIndex();
+      const result = await buildView(parsed.spec, index);
+      post({ type: 'import-done', pageName: result.pageName });
+      figma.notify(`Imported view "${result.pageName}"`);
+      return;
+    }
   } catch (err) {
     post({ type: 'error', message: err instanceof Error ? err.message : String(err) });
   }

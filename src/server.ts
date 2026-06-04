@@ -5,6 +5,7 @@ import { healthRoute } from './routes/health.js';
 import { ingestRoute } from './routes/ingest.js';
 import { refreshRoute } from './routes/refresh.js';
 import { publicRoutes } from './routes/public.js';
+import { convertRoute } from './routes/convert.js';
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -19,6 +20,7 @@ async function main(): Promise<void> {
   await healthRoute(app, store);
   await ingestRoute(app, store, cfg);
   await refreshRoute(app, store, cfg);
+  await convertRoute(app, store, cfg);
   await publicRoutes(app, store, cfg);
 
   await app.listen({ port: cfg.port, host: cfg.host });
