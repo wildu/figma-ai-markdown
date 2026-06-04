@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font: 13px -apple-system, sans-serif; padding: 14px; color: #111; }
+      h1 { font-size: 14px; margin: 0 0 12px; }
+      label { display: block; font-size: 11px; color: #555; margin: 10px 0 4px; }
+      input { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+      button { margin-top: 14px; width: 100%; padding: 8px; border: 0; border-radius: 4px; background: #18a0fb; color: #fff; font-weight: 600; cursor: pointer; }
+      button:disabled { background: #aaa; }
+      #log { margin-top: 10px; font-size: 11px; color: #444; min-height: 36px; white-space: pre-wrap; }
+      .ok { color: #00875a; }
+      .err { color: #d93025; }
+    </style>
+  </head>
+  <body>
+    <h1>Figma → Markdown Converter</h1>
+    <label for="url">Backend URL</label>
+    <input id="url" placeholder="http://127.0.0.1:8787/ingest" />
+    <label for="secret">Shared secret</label>
+    <input id="secret" type="password" placeholder="INGEST_SECRET" />
+    <button id="go">Export to docs</button>
+    <div id="log"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const URL_KEY = 'fmc.url';
+      const SECRET_KEY = 'fmc.secret';
+
+      const savedUrl = localStorage.getItem(URL_KEY);
+      const savedSecret = localStorage.getItem(SECRET_KEY);
+      if (savedUrl) $('url').value = savedUrl;
+      if (savedSecret) $('secret').value = savedSecret;
+
+      function log(msg, cls) {
+        const el = $('log');
+        el.textContent = msg;
+        el.className = cls || '';
+      }
+
+      $('go').addEventListener('click', () => {
+        const url = $('url').value.trim();
+        const secret = $('secret').value.trim();
+        if (!url || !secret) { log('URL and secret are required.', 'err'); return; }
+        localStorage.setItem(URL_KEY, url);
+        localStorage.setItem(SECRET_KEY, secret);
+        $('go').disabled = true;
+        log('Starting export…');
+        parent.postMessage({ pluginMessage: { type: 'export', url, secret } }, '*');
+      });
+
+      window.onmessage = async (e) => {
+        const msg = e.data.pluginMessage;
+        if (!msg) return;
+        if (msg.type === 'progress') log(msg.message);
+        if (msg.type === 'error') { log('Error: ' + msg.message, 'err'); $('go').disabled = false; }
+        if (msg.type === 'snapshot') {
+          log('Uploading snapshot…');
+          try {
+            const res = await fetch(msg.url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Ingest-Secret': msg.secret,
+              },
+              body: JSON.stringify(msg.snapshot),
+            });
+            const body = await res.json();
+            if (!res.ok) {
+              log('Server returned ' + res.status + ': ' + (body.message || body.error), 'err');
+            } else {
+              log(
+                'Uploaded. hash=' + body.short_hash +
+                  (body.wrote_new_version ? ' (new version)' : ' (unchanged)') +
+                  '\n' + body.stats.tokenCount + ' tokens · ' +
+                  body.stats.componentCount + ' components · ' +
+                  body.stats.issueCount + ' issues',
+                'ok',
+              );
+            }
+          } catch (err) {
+            log('Upload failed: ' + err.message, 'err');
+          } finally {
+            $('go').disabled = false;
+          }
+        }
+      };
+    </script>
+  </body>
+</html>

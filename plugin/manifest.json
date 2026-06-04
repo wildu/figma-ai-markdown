@@ -1,0 +1,13 @@
+{
+  "name": "Figma → Markdown Converter",
+  "id": "figma-md-converter-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "Posts a normalized snapshot of variables, styles, and components to a user-configured backend URL so the converter can render the AI-optimized Markdown bundle."
+  }
+}

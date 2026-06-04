@@ -1,0 +1,287 @@
+{
+  "source": {
+    "fileKey": "FIXTURE_FILE_KEY",
+    "fileName": "Acme Design System (fixture)",
+    "branch": null,
+    "lastModified": "2026-05-01T12:00:00.000Z"
+  },
+  "variableCollections": [
+    {
+      "id": "col_primitives",
+      "name": "primitives",
+      "modes": [
+        { "id": "mode_light", "name": "Light" },
+        { "id": "mode_dark", "name": "Dark" }
+      ],
+      "defaultModeId": "mode_light"
+    },
+    {
+      "id": "col_semantic",
+      "name": "semantic",
+      "modes": [
+        { "id": "mode_s_light", "name": "Light" },
+        { "id": "mode_s_dark", "name": "Dark" }
+      ],
+      "defaultModeId": "mode_s_light"
+    },
+    {
+      "id": "col_components",
+      "name": "components",
+      "modes": [{ "id": "mode_c_default", "name": "Default" }],
+      "defaultModeId": "mode_c_default"
+    }
+  ],
+  "variables": [
+    {
+      "id": "v_blue_500",
+      "name": "color/blue/500",
+      "collectionId": "col_primitives",
+      "resolvedType": "COLOR",
+      "description": "Primary blue.",
+      "scopes": ["ALL_FILLS", "STROKE_COLOR"],
+      "codeSyntax": { "WEB": "--blue-500", "iOS": "Color.blue500", "ANDROID": "@color/blue_500" },
+      "valuesByMode": {
+        "mode_light": { "type": "PRIMITIVE", "value": { "r": 0.149, "g": 0.388, "b": 0.922, "a": 1 } },
+        "mode_dark": { "type": "PRIMITIVE", "value": { "r": 0.149, "g": 0.388, "b": 0.922, "a": 1 } }
+      }
+    },
+    {
+      "id": "v_neutral_0",
+      "name": "color/neutral/0",
+      "collectionId": "col_primitives",
+      "resolvedType": "COLOR",
+      "description": "Pure white.",
+      "scopes": ["ALL_FILLS"],
+      "codeSyntax": { "WEB": "--neutral-0" },
+      "valuesByMode": {
+        "mode_light": { "type": "PRIMITIVE", "value": { "r": 1, "g": 1, "b": 1, "a": 1 } },
+        "mode_dark": { "type": "PRIMITIVE", "value": { "r": 1, "g": 1, "b": 1, "a": 1 } }
+      }
+    },
+    {
+      "id": "v_neutral_1000",
+      "name": "color/neutral/1000",
+      "collectionId": "col_primitives",
+      "resolvedType": "COLOR",
+      "description": "Near-black.",
+      "scopes": ["ALL_FILLS"],
+      "codeSyntax": { "WEB": "--neutral-1000" },
+      "valuesByMode": {
+        "mode_light": { "type": "PRIMITIVE", "value": { "r": 0.039, "g": 0.039, "b": 0.039, "a": 1 } },
+        "mode_dark": { "type": "PRIMITIVE", "value": { "r": 0.039, "g": 0.039, "b": 0.039, "a": 1 } }
+      }
+    },
+    {
+      "id": "v_spacing_md",
+      "name": "spacing/md",
+      "collectionId": "col_primitives",
+      "resolvedType": "FLOAT",
+      "description": "Medium spacing.",
+      "scopes": ["GAP", "SPACING"],
+      "codeSyntax": { "WEB": "--space-md" },
+      "valuesByMode": {
+        "mode_light": { "type": "PRIMITIVE", "value": 16 },
+        "mode_dark": { "type": "PRIMITIVE", "value": 16 }
+      }
+    },
+    {
+      "id": "v_surface_primary",
+      "name": "semantic/surface/primary",
+      "collectionId": "col_semantic",
+      "resolvedType": "COLOR",
+      "description": "Base surface for cards, modals, primary containers.",
+      "scopes": ["ALL_FILLS"],
+      "codeSyntax": { "WEB": "--surface-primary" },
+      "valuesByMode": {
+        "mode_s_light": { "type": "ALIAS", "variableId": "v_neutral_0" },
+        "mode_s_dark": { "type": "ALIAS", "variableId": "v_neutral_1000" }
+      }
+    },
+    {
+      "id": "v_action_primary",
+      "name": "semantic/action/primary",
+      "collectionId": "col_semantic",
+      "resolvedType": "COLOR",
+      "description": "",
+      "scopes": ["ALL_FILLS"],
+      "codeSyntax": {},
+      "valuesByMode": {
+        "mode_s_light": { "type": "ALIAS", "variableId": "v_blue_500" },
+        "mode_s_dark": { "type": "ALIAS", "variableId": "v_blue_500" }
+      }
+    },
+    {
+      "id": "v_button_bg_default",
+      "name": "components/button/bg/default",
+      "collectionId": "col_components",
+      "resolvedType": "COLOR",
+      "description": "Button default background.",
+      "scopes": ["ALL_FILLS"],
+      "codeSyntax": { "WEB": "--button-bg-default" },
+      "valuesByMode": {
+        "mode_c_default": { "type": "ALIAS", "variableId": "v_action_primary" }
+      }
+    },
+    {
+      "id": "v_orphan",
+      "name": "weird/orphan/token",
+      "collectionId": "col_primitives",
+      "resolvedType": "STRING",
+      "description": "Intentionally unclassified for validation testing.",
+      "scopes": [],
+      "codeSyntax": {},
+      "valuesByMode": {
+        "mode_light": { "type": "PRIMITIVE", "value": "hello" },
+        "mode_dark": { "type": "PRIMITIVE", "value": "hello" }
+      }
+    }
+  ],
+  "paintStyles": [
+    {
+      "id": "ps_brand",
+      "name": "Brand/Primary",
+      "description": "Bound to color/blue/500.",
+      "paints": [{ "type": "SOLID", "color": { "r": 0.149, "g": 0.388, "b": 0.922, "a": 1 } }],
+      "boundVariableId": "v_blue_500"
+    },
+    {
+      "id": "ps_loose",
+      "name": "Loose/Hex",
+      "description": "Loose hex, not bound.",
+      "paints": [{ "type": "SOLID", "color": { "r": 0.5, "g": 0.5, "b": 0.5, "a": 1 } }]
+    }
+  ],
+  "textStyles": [
+    {
+      "id": "ts_body",
+      "name": "Body/Regular",
+      "description": "Default body text.",
+      "fontFamily": "Inter",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": { "unit": "PIXELS", "value": 24 },
+      "letterSpacing": { "unit": "PERCENT", "value": 0 },
+      "paragraphSpacing": 12
+    },
+    {
+      "id": "ts_h1",
+      "name": "Heading/H1",
+      "description": "Top-level page heading.",
+      "fontFamily": "Inter",
+      "fontWeight": 700,
+      "fontSize": 32,
+      "lineHeight": { "unit": "PIXELS", "value": 40 },
+      "letterSpacing": { "unit": "PERCENT", "value": -1 }
+    }
+  ],
+  "effectStyles": [
+    {
+      "id": "es_card",
+      "name": "Elevation/Card",
+      "description": "Standard card shadow.",
+      "effects": [
+        {
+          "type": "DROP_SHADOW",
+          "color": { "r": 0, "g": 0, "b": 0, "a": 0.12 },
+          "offset": { "x": 0, "y": 2 },
+          "radius": 8,
+          "spread": 0
+        }
+      ]
+    }
+  ],
+  "gridStyles": [
+    {
+      "id": "gs_main",
+      "name": "Grid/12col",
+      "description": "12-column responsive grid.",
+      "layoutGrids": [
+        { "pattern": "COLUMNS", "count": 12, "gutterSize": 16, "offset": 0, "alignment": "STRETCH" }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "c_btn_sm_primary_default",
+      "name": "size=sm, variant=primary, state=default",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "sm", "variant": "primary", "state": "default" }
+    },
+    {
+      "id": "c_btn_sm_primary_hover",
+      "name": "size=sm, variant=primary, state=hover",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "sm", "variant": "primary", "state": "hover" }
+    },
+    {
+      "id": "c_btn_md_primary_default",
+      "name": "size=md, variant=primary, state=default",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "md", "variant": "primary", "state": "default" }
+    },
+    {
+      "id": "c_btn_md_primary_hover",
+      "name": "size=md, variant=primary, state=hover",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "md", "variant": "primary", "state": "hover" }
+    },
+    {
+      "id": "c_btn_sm_secondary_default",
+      "name": "size=sm, variant=secondary, state=default",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "sm", "variant": "secondary", "state": "default" }
+    },
+    {
+      "id": "c_btn_sm_secondary_hover",
+      "name": "size=sm, variant=secondary, state=hover",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "sm", "variant": "secondary", "state": "hover" }
+    },
+    {
+      "id": "c_btn_md_secondary_default",
+      "name": "size=md, variant=secondary, state=default",
+      "description": "",
+      "documentationLinks": [],
+      "componentSetId": "cs_button",
+      "variantValues": { "size": "md", "variant": "secondary", "state": "default" }
+    },
+    {
+      "id": "c_avatar",
+      "name": "Avatar",
+      "description": "User avatar with optional status badge.",
+      "documentationLinks": ["https://example.com/docs/avatar"],
+      "componentSetId": null,
+      "variantValues": {},
+      "codeConnectSrc": "src/components/Avatar/Avatar.tsx"
+    }
+  ],
+  "componentSets": [
+    {
+      "id": "cs_button",
+      "name": "Button",
+      "description": "Primary interactive element for triggering actions.",
+      "documentationLinks": ["https://example.com/docs/button"],
+      "propertyDefinitions": [
+        { "name": "size", "kind": "VARIANT", "options": ["sm", "md"] },
+        { "name": "variant", "kind": "VARIANT", "options": ["primary", "secondary"] },
+        { "name": "state", "kind": "VARIANT", "options": ["default", "hover"] },
+        { "name": "label", "kind": "TEXT", "defaultValue": "Button", "required": true },
+        { "name": "leadingIcon", "kind": "INSTANCE_SWAP" },
+        { "name": "disabled", "kind": "BOOLEAN", "defaultValue": false }
+      ],
+      "codeConnectSrc": "src/components/Button/Button.tsx"
+    }
+  ]
+}
