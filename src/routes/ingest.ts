@@ -11,7 +11,17 @@ export async function ingestRoute(
   store: FsStore,
   cfg: AppConfig,
 ): Promise<void> {
+  app.options('/ingest', async (req, reply) => {
+    reply
+      .header('Access-Control-Allow-Origin', '*')
+      .header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+      .header('Access-Control-Allow-Headers', 'Content-Type, X-Ingest-Secret, Authorization, ngrok-skip-browser-warning')
+      .code(204)
+      .send();
+  });
+
   app.post('/ingest', async (req, reply) => {
+    reply.header('Access-Control-Allow-Origin', '*');
     if (!checkSharedSecret(req, cfg.ingestSecret)) {
       reply.code(401).send({ error: 'unauthorized' });
       return;

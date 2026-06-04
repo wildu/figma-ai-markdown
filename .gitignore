@@ -1,8 +1,22 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
-data/
+plugin/dist/
+
+# Environment — contains secrets (INGEST_SECRET, FIGMA_TOKEN, READ_TOKEN)
 .env
 .env.local
+.env.*.local
+
+# Generated data — snapshots, tokens, markdown bundles
+data/
+tmp/
+
+# Logs
 *.log
+npm-debug.log*
+
+# macOS
 .DS_Store
-plugin/dist/

@@ -28,8 +28,11 @@
       const URL_KEY = 'fmc.url';
       const SECRET_KEY = 'fmc.secret';
 
-      const savedUrl = localStorage.getItem(URL_KEY);
-      const savedSecret = localStorage.getItem(SECRET_KEY);
+      function storageGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+      function storageSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
+
+      const savedUrl = storageGet(URL_KEY);
+      const savedSecret = storageGet(SECRET_KEY);
       if (savedUrl) $('url').value = savedUrl;
       if (savedSecret) $('secret').value = savedSecret;
 
@@ -43,8 +46,8 @@
         const url = $('url').value.trim();
         const secret = $('secret').value.trim();
         if (!url || !secret) { log('URL and secret are required.', 'err'); return; }
-        localStorage.setItem(URL_KEY, url);
-        localStorage.setItem(SECRET_KEY, secret);
+        storageSet(URL_KEY, url);
+        storageSet(SECRET_KEY, secret);
         $('go').disabled = true;
         log('Starting export…');
         parent.postMessage({ pluginMessage: { type: 'export', url, secret } }, '*');
@@ -63,6 +66,7 @@
               headers: {
                 'Content-Type': 'application/json',
                 'X-Ingest-Secret': msg.secret,
+                'ngrok-skip-browser-warning': 'true',
               },
               body: JSON.stringify(msg.snapshot),
             });
