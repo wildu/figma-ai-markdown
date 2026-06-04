@@ -12,12 +12,29 @@ export async function publicRoutes(
 
   app.addHook('onRequest', async (req, reply) => {
     if (!req.url.startsWith('/latest') && !req.url.startsWith('/versions')) return;
+    // CORS preflight — let it through without auth so cross-origin GETs work.
+    if (req.method === 'OPTIONS') {
+      reply
+        .header('Access-Control-Allow-Origin', '*')
+        .header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        .header(
+          'Access-Control-Allow-Headers',
+          'Content-Type, Authorization, ngrok-skip-browser-warning',
+        )
+        .code(204)
+        .send();
+      return;
+    }
     if (requireRead) {
       if (!cfg.readToken || !checkBearer(req, cfg.readToken)) {
         reply.code(401).send({ error: 'unauthorized' });
       }
     }
   });
+
+  // Register OPTIONS so Fastify accepts the method on these paths.
+  app.options('/latest/*', async () => {});
+  app.options('/versions/:version/*', async () => {});
 
   app.addHook('onSend', async (req, reply, payload) => {
     if (req.url.startsWith('/latest')) {

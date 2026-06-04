@@ -10,7 +10,7 @@
     "start": "node dist/server.js",
     "render:fixture": "tsx scripts/render-fixture.ts",
     "smoke": "tsx scripts/smoke-test.ts",
-    "plugin:build": "esbuild plugin/code.ts --bundle --target=es2017 --outfile=plugin/dist/code.js"
+    "plugin:build": "esbuild plugin/code.ts --bundle --target=es2017 --loader:.md=text --outfile=plugin/dist/code.js"
   },
   "dependencies": {
     "fastify": "^4.28.1",

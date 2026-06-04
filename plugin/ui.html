@@ -3,38 +3,232 @@
   <head>
     <meta charset="utf-8" />
     <style>
-      body { font: 13px -apple-system, sans-serif; padding: 14px; color: #111; }
+      body { font: 13px -apple-system, sans-serif; padding: 14px; color: #111; margin: 0; }
       h1 { font-size: 14px; margin: 0 0 12px; }
       label { display: block; font-size: 11px; color: #555; margin: 10px 0 4px; }
-      input { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-      button { margin-top: 14px; width: 100%; padding: 8px; border: 0; border-radius: 4px; background: #18a0fb; color: #fff; font-weight: 600; cursor: pointer; }
-      button:disabled { background: #aaa; }
-      #log { margin-top: 10px; font-size: 11px; color: #444; min-height: 36px; white-space: pre-wrap; }
+      input, textarea { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+      textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; min-height: 180px; resize: vertical; }
+      button { margin-top: 10px; width: 100%; padding: 8px; border: 0; border-radius: 4px; background: #18a0fb; color: #fff; font-weight: 600; cursor: pointer; }
+      button.secondary { background: #eee; color: #111; }
+      button:disabled { background: #aaa; cursor: not-allowed; }
+      #log { margin-top: 10px; font-size: 11px; color: #444; min-height: 20px; white-space: pre-wrap; }
       .ok { color: #00875a; }
       .err { color: #d93025; }
+      .warn { color: #b06000; }
+
+      .tabs { display: flex; border-bottom: 1px solid #e1e1e1; margin: 0 0 12px; }
+      .tab { flex: 1; padding: 8px; text-align: center; cursor: pointer; font-size: 12px; color: #555; border-bottom: 2px solid transparent; }
+      .tab.active { color: #18a0fb; border-bottom-color: #18a0fb; font-weight: 600; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      .report { margin-top: 10px; font-size: 11px; max-height: 200px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px; padding: 8px; }
+      .report-summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #eee; }
+      .report-issue { margin: 4px 0; padding: 4px 6px; border-radius: 3px; font-family: ui-monospace, Menlo, monospace; font-size: 10px; }
+      .report-issue.error { background: #fde7e9; color: #8d1f24; }
+      .report-issue.warning { background: #fff4e0; color: #8a5a00; }
+      .report-issue.info { background: #e8f3ff; color: #0a3a6b; }
+      .step-label { font-size: 11px; color: #18a0fb; font-weight: 600; margin: 4px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
     </style>
   </head>
   <body>
-    <h1>Figma → Markdown Converter</h1>
-    <label for="url">Backend URL</label>
-    <input id="url" placeholder="http://127.0.0.1:8787/ingest" />
-    <label for="secret">Shared secret</label>
-    <input id="secret" type="password" placeholder="INGEST_SECRET" />
-    <button id="go">Export to docs</button>
+    <h1>Figma ↔ Markdown Converter</h1>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="export">1. Send design system to AI</div>
+      <div class="tab" data-tab="import">2. Generate a view with AI</div>
+    </div>
+
+    <!-- ──────────── EXPORT TAB ──────────── -->
+    <div class="panel active" data-panel="export">
+      <div style="background:#f4f7fb; padding:8px 10px; border-radius:4px; font-size:11px; color:#444; line-height:1.5; margin-bottom:14px;">
+        Snapshots this Figma file's tokens, styles, and components and sends them to your backend so AI tools (and tab 2) can use them as context. Run this once, and again after any major design system change.
+      </div>
+      <label for="url">Backend URL</label>
+      <input id="url" placeholder="https://your-server.example.com/ingest" />
+      <label for="secret">Shared secret</label>
+      <input id="secret" type="password" placeholder="INGEST_SECRET" />
+      <button id="go">Send design system</button>
+    </div>
+
+    <!-- ──────────── IMPORT TAB ──────────── -->
+    <div class="panel" data-panel="import">
+
+      <div style="background:#f4f7fb; padding:8px 10px; border-radius:4px; font-size:11px; color:#444; line-height:1.5; margin-bottom:14px;">
+        Paste <b>anything</b> — React/HTML code your AI generated, a plain-English description, or ViewSpec JSON.
+        The backend converts it to Figma frames using your design system as constraint.
+        <br><br>
+        <i>Tip: do your real work in Claude/Cursor/ChatGPT first, then paste the result here.</i>
+      </div>
+
+      <label for="input">Input — code, description, or JSON</label>
+      <textarea id="input" rows="10" placeholder="Paste React/JSX/HTML code, a description, or ViewSpec JSON. The AI will figure out what to do."></textarea>
+      <label for="inputFile" style="display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:11px;">…or load from file (for long inputs)</span>
+        <input id="inputFile" type="file" accept=".json,.txt,.md,.jsx,.tsx,.html,.js,.ts" style="width:auto; padding:2px; border:0;" />
+      </label>
+      <div id="inputMeta" style="font-size:10px; color:#888; margin-top:4px;"></div>
+
+      <button id="convert">Convert &amp; add to Figma</button>
+
+      <!-- Shown only when backend has no API key (manual paste flow). -->
+      <div id="manualFlow" style="display:none; margin-top:14px;">
+        <div class="step-label">Step A — Copy this prompt</div>
+        <textarea id="manualPrompt" rows="5" readonly style="background:#fafafa;"></textarea>
+        <button id="openClaudeManual" class="secondary">Open Claude.ai</button>
+
+        <div class="step-label" style="margin-top:14px;">Step B — Paste Claude's JSON response</div>
+        <textarea id="manualResponse" rows="5" placeholder='Paste the JSON Claude returns.'></textarea>
+        <button id="applyManual">Apply pasted JSON to Figma</button>
+      </div>
+
+      <div id="report"></div>
+    </div>
+
     <div id="log"></div>
 
     <script>
       const $ = (id) => document.getElementById(id);
       const URL_KEY = 'fmc.url';
       const SECRET_KEY = 'fmc.secret';
+      const SPEC_KEY = 'fmc.spec';
 
+      // Settings persist via figma.clientStorage in the plugin sandbox.
+      // localStorage is only a session-local cache for the spec textarea.
       function storageGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
       function storageSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
 
-      const savedUrl = storageGet(URL_KEY);
-      const savedSecret = storageGet(SECRET_KEY);
-      if (savedUrl) $('url').value = savedUrl;
-      if (savedSecret) $('secret').value = savedSecret;
+      function saveSettings(patch) {
+        parent.postMessage({ pluginMessage: { type: 'save-settings', ...patch } }, '*');
+      }
+
+      // Spec textarea uses localStorage (fine to lose between sessions).
+      // URL / secret will be filled in by the 'init' message from the sandbox.
+      // The input textarea is session-local — not worth persisting code pastes.
+
+      // Auto-save on edit so the user never has to click Save.
+      $('url').addEventListener('input', () => saveSettings({ url: $('url').value }));
+      $('secret').addEventListener('input', () => saveSettings({ secret: $('secret').value }));
+
+      // ----- Derive the backend base URL from the configured ingest URL -----
+      function backendBase() {
+        const u = ($('url').value || '').trim();
+        if (!u) return null;
+        return u.replace(/\/(ingest|refresh|convert)\/?$/, '').replace(/\/+$/, '');
+      }
+
+      // ----- File loader (for long inputs) -----
+      let loadedInputFromFile = null;
+      $('inputFile').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const sizeKb = (file.size / 1024).toFixed(1);
+          if (file.size > 2 * 1024 * 1024) {
+            loadedInputFromFile = text;
+            $('input').value = '';
+            $('input').placeholder = '(Loaded from ' + file.name + ' — ' + sizeKb + ' KB)';
+            $('inputMeta').textContent = 'Loaded ' + file.name + ' (' + sizeKb + ' KB) — kept in memory (too large for textarea).';
+          } else {
+            loadedInputFromFile = null;
+            $('input').value = text;
+            $('inputMeta').textContent = 'Loaded ' + file.name + ' (' + sizeKb + ' KB).';
+          }
+        } catch (err) {
+          log('Failed to read file: ' + err.message, 'err');
+        }
+      });
+      function currentInput() {
+        return loadedInputFromFile || $('input').value.trim();
+      }
+
+      // ----- Convert & apply -----
+      $('convert').addEventListener('click', async () => {
+        const input = currentInput();
+        const base = backendBase();
+        const secret = $('secret').value.trim();
+        if (!input) { log('Paste some input first.', 'err'); return; }
+        if (!base || !secret) { log('Set the Backend URL & shared secret in tab 1.', 'err'); return; }
+
+        $('convert').disabled = true;
+        $('report').innerHTML = '';
+        log('Converting via backend LLM…');
+
+        let viewSpec;
+        try {
+          const res = await fetch(base + '/convert', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Ingest-Secret': secret,
+              'ngrok-skip-browser-warning': 'true',
+            },
+            body: JSON.stringify({ input }),
+          });
+          const body = await res.json();
+          if (!res.ok) {
+            log('Backend error: ' + (body.message || body.error), 'err');
+            if (body.raw) {
+              $('report').innerHTML = '<div class="report-issue error"><b>raw LLM output:</b><br>' +
+                String(body.raw).replace(/[<>&]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) +
+                '</div>';
+            }
+            $('convert').disabled = false;
+            return;
+          }
+          // Manual mode: backend has no API key — show prompt for user to paste.
+          if (body.mode === 'manual') {
+            $('manualFlow').style.display = 'block';
+            $('manualPrompt').value = body.prompt;
+            $('manualPrompt').focus();
+            $('manualPrompt').select();
+            log('No API key on backend — using manual paste flow. Prompt selected; press Cmd/Ctrl+C.', 'warn');
+            $('convert').disabled = false;
+            return;
+          }
+
+          viewSpec = body.viewSpec;
+          log('LLM ' + (body.source === 'passthrough' ? 'skipped (input was already JSON)' : 'returned spec') + ' · validating in Figma…');
+        } catch (err) {
+          log('Network error: ' + err.message, 'err');
+          $('convert').disabled = false;
+          return;
+        }
+
+        // Hand off to sandbox to validate + apply in one shot.
+        parent.postMessage({
+          pluginMessage: { type: 'convert-apply', viewSpec },
+        }, '*');
+      });
+
+      $('openClaudeManual').addEventListener('click', () => {
+        window.open('https://claude.ai/new', '_blank');
+      });
+
+      $('applyManual').addEventListener('click', () => {
+        const raw = $('manualResponse').value.trim();
+        if (!raw) { log('Paste the JSON response first.', 'err'); return; }
+        // Extract JSON from possible code fences
+        let jsonText = raw;
+        const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(raw);
+        if (fence) jsonText = fence[1].trim();
+        let viewSpec;
+        try { viewSpec = JSON.parse(jsonText); }
+        catch (err) { log('Response is not valid JSON: ' + err.message, 'err'); return; }
+        log('Validating & applying…');
+        parent.postMessage({ pluginMessage: { type: 'convert-apply', viewSpec } }, '*');
+      });
+
+      // ----- Tabs -----
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach((x) => x.classList.remove('active'));
+          t.classList.add('active');
+          document.querySelector('.panel[data-panel="' + t.dataset.tab + '"]').classList.add('active');
+        });
+      });
 
       function log(msg, cls) {
         const el = $('log');
@@ -42,22 +236,85 @@
         el.className = cls || '';
       }
 
+      // ----- Export -----
       $('go').addEventListener('click', () => {
         const url = $('url').value.trim();
         const secret = $('secret').value.trim();
         if (!url || !secret) { log('URL and secret are required.', 'err'); return; }
-        storageSet(URL_KEY, url);
-        storageSet(SECRET_KEY, secret);
         $('go').disabled = true;
         log('Starting export…');
         parent.postMessage({ pluginMessage: { type: 'export', url, secret } }, '*');
       });
 
+      // ----- Import -----
+      $('validate').addEventListener('click', () => {
+        const json = currentSpec();
+        if (!json) { log('Paste a view spec or load a file first.', 'err'); return; }
+        // Only persist small specs to localStorage (it caps around ~5 MB).
+        if (json.length < 500_000) storageSet(SPEC_KEY, json);
+        $('validate').disabled = true;
+        $('apply').disabled = true;
+        $('report').innerHTML = '';
+        log('Validating…');
+        parent.postMessage({ pluginMessage: { type: 'validate-import', json } }, '*');
+      });
+
+      $('apply').addEventListener('click', () => {
+        const json = currentSpec();
+        $('apply').disabled = true;
+        log('Building view in Figma…');
+        parent.postMessage({ pluginMessage: { type: 'apply-import', json } }, '*');
+      });
+
+      function renderReport(report) {
+        const s = report.summary;
+        const out = [];
+        out.push('<div class="report-summary">');
+        out.push('Will create: ' + s.frames + ' frames · ' + s.texts + ' texts · ' + s.rects + ' rects · ' + s.components + ' components<br>');
+        if (s.unresolvedTokens > 0) out.push('<span class="warn">Unresolved tokens: ' + s.unresolvedTokens + '</span><br>');
+        if (s.unresolvedComponents > 0) out.push('<span class="err">Unresolved components: ' + s.unresolvedComponents + '</span><br>');
+        out.push('</div>');
+        for (const i of report.issues) {
+          out.push('<div class="report-issue ' + i.severity + '"><b>' + i.severity + '</b> ' + i.path + ': ' + i.message + '</div>');
+        }
+        if (report.issues.length === 0) out.push('<div class="ok">No issues — looks clean!</div>');
+        $('report').innerHTML = out.join('');
+      }
+
+      // ----- Incoming messages from plugin sandbox -----
       window.onmessage = async (e) => {
         const msg = e.data.pluginMessage;
         if (!msg) return;
+
+        if (msg.type === 'init') {
+          if (msg.settings) {
+            if (msg.settings.url) $('url').value = msg.settings.url;
+            if (msg.settings.secret) $('secret').value = msg.settings.secret;
+          }
+          return;
+        }
+
         if (msg.type === 'progress') log(msg.message);
-        if (msg.type === 'error') { log('Error: ' + msg.message, 'err'); $('go').disabled = false; }
+
+        if (msg.type === 'error') {
+          log('Error: ' + msg.message, 'err');
+          $('go').disabled = false;
+          $('convert').disabled = false;
+        }
+
+        if (msg.type === 'validation') {
+          renderReport(msg.report);
+          if (!msg.report.ok) {
+            log('Validation failed — see report.', 'err');
+            $('convert').disabled = false;
+          }
+        }
+
+        if (msg.type === 'import-done') {
+          log('Added to Figma as page "' + msg.pageName + '" ✓', 'ok');
+          $('convert').disabled = false;
+        }
+
         if (msg.type === 'snapshot') {
           log('Uploading snapshot…');
           try {
